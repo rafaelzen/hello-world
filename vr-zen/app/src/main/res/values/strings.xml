@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VR Zen</string>
+    <string name="tab_local">Local</string>
+    <string name="tab_url">URL</string>
+    <string name="tab_network">Rede</string>
+    <string name="grant_permission">Permitir acesso aos arquivos</string>
+    <string name="continue_without">Continuar sem acesso</string>
+    <string name="permission_explanation">O VR Zen precisa de acesso aos vídeos e imagens do aparelho para mostrá-los na galeria.</string>
+    <string name="no_local_media">Nenhum vídeo ou imagem encontrado no aparelho.</string>
+    <string name="no_access">Sem acesso aos arquivos do aparelho.</string>
+    <plurals name="videos"><item quantity="one">%d vídeo</item><item quantity="other">%d vídeos</item></plurals>
+    <plurals name="images"><item quantity="one">%d imagem</item><item quantity="other">%d imagens</item></plurals>
+    <string name="image_badge">Imagem</string>
+    <string name="url_hint">http(s)://… (MP4, MKV, HLS, DASH)</string>
+    <string name="play">Reproduzir</string>
+    <string name="add_smb">Adicionar servidor SMB…</string>
+    <string name="search_dlna">Procurar servidores DLNA</string>
+    <string name="searching">Procurando…</string>
+    <string name="smb_host">Servidor (IP ou nome)</string>
+    <string name="smb_user">Usuário (vazio = convidado)</string>
+    <string name="smb_password">Senha</string>
+    <string name="smb_domain">Domínio (opcional)</string>
+    <string name="save">Salvar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="remove">Remover</string>
+    <string name="remove_server">Remover este servidor?</string>
+    <string name="error_prefix">Erro: %1$s</string>
+    <string name="empty_folder">Pasta vazia.</string>
+    <string name="invalid_url">Informe uma URL http(s) válida.</string>
+</resources>
