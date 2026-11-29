@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="8dp">
+
+    <EditText android:id="@+id/host" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="@string/smb_host" android:importantForAutofill="no" android:inputType="textUri" android:singleLine="true" />
+    <EditText android:id="@+id/user" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="@string/smb_user" android:importantForAutofill="no" android:inputType="textNoSuggestions" android:singleLine="true" />
+    <EditText android:id="@+id/password" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="@string/smb_password" android:importantForAutofill="no" android:inputType="textPassword" android:singleLine="true" />
+    <EditText android:id="@+id/domain" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="@string/smb_domain" android:importantForAutofill="no" android:inputType="textNoSuggestions" android:singleLine="true" />
+</LinearLayout>
