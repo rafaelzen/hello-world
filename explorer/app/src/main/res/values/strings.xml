@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Explorer</string>
+    <string name="permission_title">Acesso aos arquivos</string>
+    <string name="permission_body">Para navegar pelas pastas do celular, o Explorer precisa da permissão \"Acesso a todos os arquivos\". Os arquivos nunca saem do aparelho.</string>
+    <string name="permission_button">Conceder acesso</string>
+    <string name="granted_title">Acesso concedido</string>
+    <string name="granted_root">Armazenamento interno: %1$s</string>
+    <string name="granted_count">%1$d itens na raiz</string>
+    <string name="granted_unreadable">Não foi possível ler a raiz do armazenamento</string>
+</resources>
