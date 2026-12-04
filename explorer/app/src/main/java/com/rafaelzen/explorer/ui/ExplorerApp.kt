@@ -38,6 +38,11 @@ fun ExplorerApp() {
         hasAccess = Environment.isExternalStorageManager()
     }
 
+    if (hasAccess) {
+        BrowserScreen()
+        return
+    }
+
     Scaffold { padding ->
         Column(
             modifier = Modifier
@@ -47,7 +52,7 @@ fun ExplorerApp() {
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (hasAccess) AccessGranted() else PermissionRequest()
+            PermissionRequest()
         }
     }
 }
@@ -67,22 +72,6 @@ private fun PermissionRequest() {
     Button(onClick = { openAllFilesAccessSettings(context) }) {
         Text(stringResource(R.string.permission_button))
     }
-}
-
-/** Provisório: confirma que a leitura funciona. A etapa 2 troca isto pela navegação por pastas. */
-@Composable
-private fun AccessGranted() {
-    val root = remember { Environment.getExternalStorageDirectory() }
-    val count = remember { root.list()?.size }
-    Text(
-        text = stringResource(R.string.granted_title),
-        style = MaterialTheme.typography.headlineSmall,
-    )
-    Text(stringResource(R.string.granted_root, root.absolutePath))
-    Text(
-        if (count != null) stringResource(R.string.granted_count, count)
-        else stringResource(R.string.granted_unreadable)
-    )
 }
 
 private fun openAllFilesAccessSettings(context: Context) {
