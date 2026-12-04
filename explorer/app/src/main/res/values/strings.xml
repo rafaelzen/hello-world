@@ -15,4 +15,62 @@
     <string name="folder_empty">Pasta vazia</string>
     <string name="folder_unreadable">Não é possível acessar esta pasta</string>
     <string name="no_app_to_open">Nenhum app instalado abre este tipo de arquivo</string>
+
+    <string name="cancel">Cancelar</string>
+    <string name="create">Criar</string>
+    <string name="more_actions">Mais ações</string>
+    <string name="new_folder">Nova pasta</string>
+    <string name="rename">Renomear</string>
+    <string name="copy">Copiar</string>
+    <string name="move">Mover</string>
+    <string name="delete">Excluir</string>
+    <string name="paste_here">Colar aqui</string>
+
+    <string name="name_empty">Digite um nome</string>
+    <string name="name_invalid">Nome inválido</string>
+    <string name="name_exists">Já existe um item com este nome</string>
+    <string name="create_failed">Não foi possível criar a pasta</string>
+    <string name="rename_failed">Não foi possível renomear</string>
+    <string name="paste_into_itself">Não é possível colar uma pasta dentro dela mesma</string>
+
+    <string name="delete_title_one">Excluir \"%1$s\"?</string>
+    <plurals name="delete_title_many">
+        <item quantity="one">Excluir %1$d item?</item>
+        <item quantity="other">Excluir %1$d itens?</item>
+    </plurals>
+    <string name="delete_body">A exclusão é definitiva e não pode ser desfeita.</string>
+    <string name="delete_body_folder">A pasta e todo o seu conteúdo serão excluídos. A exclusão é definitiva e não pode ser desfeita.</string>
+
+    <plurals name="clipboard_copy">
+        <item quantity="one">%1$d item para copiar</item>
+        <item quantity="other">%1$d itens para copiar</item>
+    </plurals>
+    <plurals name="clipboard_move">
+        <item quantity="one">%1$d item para mover</item>
+        <item quantity="other">%1$d itens para mover</item>
+    </plurals>
+
+    <plurals name="conflict_title">
+        <item quantity="one">%1$d item já existe aqui</item>
+        <item quantity="other">%1$d itens já existem aqui</item>
+    </plurals>
+    <string name="conflict_body">O destino já tem itens com o mesmo nome. O que fazer com eles?</string>
+    <string name="conflict_keep_both">Manter os dois</string>
+    <string name="conflict_replace">Substituir</string>
+    <string name="conflict_skip">Pular</string>
+
+    <string name="channel_operations">Operações de arquivos</string>
+    <string name="op_copying">Copiando…</string>
+    <string name="op_moving">Movendo…</string>
+    <string name="op_deleting">Excluindo…</string>
+    <string name="op_progress">%1$s de %2$s</string>
+    <string name="op_background_hint">Você pode sair do app; a operação continua em segundo plano.</string>
+    <string name="op_copied">Cópia concluída</string>
+    <string name="op_moved">Itens movidos</string>
+    <string name="op_deleted">Itens excluídos</string>
+    <string name="op_cancelled">Operação cancelada</string>
+    <plurals name="op_failed">
+        <item quantity="one">Falha em %1$d item</item>
+        <item quantity="other">Falha em %1$d itens</item>
+    </plurals>
 </resources>

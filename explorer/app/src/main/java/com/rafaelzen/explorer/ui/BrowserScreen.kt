@@ -1,11 +1,17 @@
 package com.rafaelzen.explorer.ui
 
+import android.Manifest
+import android.os.Build
 import android.os.Environment
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +32,13 @@ import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
@@ -39,6 +51,10 @@ import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -59,27 +75,43 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rafaelzen.explorer.R
+import com.rafaelzen.explorer.data.ConflictChoice
 import com.rafaelzen.explorer.data.FileEntry
 import com.rafaelzen.explorer.data.FileKind
 import com.rafaelzen.explorer.data.Volume
+import com.rafaelzen.explorer.ops.OperationRunner
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.launch
+
+enum class EntryAction { RENAME, COPY, MOVE, DELETE }
+
+private sealed interface BrowserDialog {
+    data object NewFolder : BrowserDialog
+    data class Rename(val entry: FileEntry) : BrowserDialog
+    data class Delete(val entries: List<FileEntry>) : BrowserDialog
+    data class Conflict(val count: Int) : BrowserDialog
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,7 +125,23 @@ fun BrowserScreen(vm: BrowserViewModel = viewModel()) {
     val listing = vm.listing
     val parent = listing?.let { vm.parentOf(it.dir) }
 
+    val progress by vm.progress.collectAsStateWithLifecycle()
+    var dialog by remember { mutableStateOf<BrowserDialog?>(null) }
+
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
+    LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(it) } }
+
+    // A notificação de progresso só aparece no Android 13+ com esta permissão;
+    // a operação funciona mesmo se ela for negada.
+    val askNotifications = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {}
+    fun paste(choice: ConflictChoice) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        vm.paste(choice)
+    }
 
     // Voltar: fecha o menu; senão sobe uma pasta; na raiz, sai do app.
     BackHandler(enabled = drawerState.isOpen || parent != null) {
@@ -131,11 +179,34 @@ fun BrowserScreen(vm: BrowserViewModel = viewModel()) {
                                 Icon(Icons.Filled.Menu, stringResource(R.string.shortcuts))
                             }
                         },
+                        actions = {
+                            if (listing?.entries != null) {
+                                IconButton(onClick = { dialog = BrowserDialog.NewFolder }) {
+                                    Icon(Icons.Filled.CreateNewFolder, stringResource(R.string.new_folder))
+                                }
+                            }
+                        },
                     )
                     if (listing != null) {
                         Breadcrumb(crumbs = vm.crumbs(listing.dir), onOpen = vm::open)
                         HorizontalDivider()
                     }
+                }
+            },
+            bottomBar = {
+                val clip = vm.clipboard
+                if (clip != null && listing?.entries != null) {
+                    ClipboardBar(
+                        clipboard = clip,
+                        onCancel = vm::clearClipboard,
+                        onPaste = {
+                            when (val check = vm.checkPaste()) {
+                                is PasteCheck.Conflicts -> dialog = BrowserDialog.Conflict(check.count)
+                                PasteCheck.Ready -> paste(ConflictChoice.SKIP)
+                                null -> Unit
+                            }
+                        },
+                    )
                 }
             },
             snackbarHost = { SnackbarHost(snackbar) },
@@ -168,9 +239,80 @@ fun BrowserScreen(vm: BrowserViewModel = viewModel()) {
                                 scope.launch { snackbar.showSnackbar(noAppMessage) }
                             }
                         },
+                        onAction = { entry, action ->
+                            when (action) {
+                                EntryAction.RENAME -> dialog = BrowserDialog.Rename(entry)
+                                EntryAction.COPY -> vm.copy(listOf(entry.file))
+                                EntryAction.MOVE -> vm.cut(listOf(entry.file))
+                                EntryAction.DELETE -> dialog = BrowserDialog.Delete(listOf(entry))
+                            }
+                        },
                     )
                 }
             }
+        }
+    }
+
+    val currentDir = listing?.dir
+    when (val d = dialog) {
+        null -> Unit
+        BrowserDialog.NewFolder -> if (currentDir != null) {
+            NameDialog(
+                title = stringResource(R.string.new_folder),
+                initial = "",
+                confirmLabel = stringResource(R.string.create),
+                validate = { vm.nameError(it, currentDir) },
+                onConfirm = { vm.createFolder(it); dialog = null },
+                onDismiss = { dialog = null },
+            )
+        }
+        is BrowserDialog.Rename -> if (currentDir != null) {
+            NameDialog(
+                title = stringResource(R.string.rename),
+                initial = d.entry.name,
+                confirmLabel = stringResource(R.string.rename),
+                validate = { vm.nameError(it, currentDir, currentName = d.entry.name) },
+                onConfirm = { vm.rename(d.entry, it); dialog = null },
+                onDismiss = { dialog = null },
+            )
+        }
+        is BrowserDialog.Delete -> DeleteDialog(
+            entries = d.entries,
+            onConfirm = { vm.delete(d.entries.map { it.file }); dialog = null },
+            onDismiss = { dialog = null },
+        )
+        is BrowserDialog.Conflict -> ConflictDialog(
+            count = d.count,
+            onChoice = { paste(it); dialog = null },
+            onDismiss = { dialog = null },
+        )
+    }
+
+    progress?.let { ProgressDialog(it, onCancel = OperationRunner::cancel) }
+}
+
+@Composable
+private fun ClipboardBar(clipboard: Clipboard, onCancel: () -> Unit, onPaste: () -> Unit) {
+    Surface(tonalElevation = 3.dp) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = pluralStringResource(
+                    if (clipboard.move) R.plurals.clipboard_move else R.plurals.clipboard_copy,
+                    clipboard.files.size,
+                    clipboard.files.size,
+                ),
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+            FilledTonalButton(onClick = onPaste) { Text(stringResource(R.string.paste_here)) }
         }
     }
 }
@@ -213,6 +355,7 @@ private fun FileList(
     state: LazyListState,
     contentPadding: PaddingValues,
     onClick: (FileEntry) -> Unit,
+    onAction: (FileEntry, EntryAction) -> Unit,
 ) {
     val context = LocalContext.current
     val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
@@ -238,7 +381,35 @@ private fun FileList(
                         else "${Formatter.formatShortFileSize(context, entry.size)} · $date"
                     )
                 },
+                trailingContent = { EntryMenu(onAction = { onAction(entry, it) }) },
             )
+        }
+    }
+}
+
+@Composable
+private fun EntryMenu(onAction: (EntryAction) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.MoreVert, stringResource(R.string.more_actions))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            listOf(
+                Triple(EntryAction.RENAME, R.string.rename, Icons.Filled.Edit),
+                Triple(EntryAction.COPY, R.string.copy, Icons.Filled.ContentCopy),
+                Triple(EntryAction.MOVE, R.string.move, Icons.Filled.ContentCut),
+                Triple(EntryAction.DELETE, R.string.delete, Icons.Filled.Delete),
+            ).forEach { (action, label, icon) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    leadingIcon = { Icon(icon, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onAction(action)
+                    },
+                )
+            }
         }
     }
 }
